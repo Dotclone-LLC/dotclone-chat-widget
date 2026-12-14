@@ -1,0 +1,45 @@
+{
+  "name": "@dotclone/chat-widget",
+  "version": "0.1.0",
+  "description": "Add a Dotclone AI agent chat to any website: a <dotclone-chat> tag for React, Vue, Angular or plain HTML, plus a small chat client.",
+  "license": "MIT",
+  "author": "Dotclone",
+  "homepage": "https://dotclone.com/pages/sdks/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dotclone-LLC/dotclone-chat-widget.git"
+  },
+  "bugs": "https://github.com/Dotclone-LLC/dotclone-chat-widget/issues",
+  "keywords": ["dotclone", "chat", "widget", "ai", "agent", "chatbot", "web-component", "customer-support"],
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/dotclone-chat.min.js",
+  "jsdelivr": "./dist/dotclone-chat.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./script": "./dist/dotclone-chat.min.js",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test",
+    "prepare": "node scripts/build.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}
