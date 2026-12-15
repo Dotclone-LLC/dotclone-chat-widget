@@ -90,11 +90,13 @@ defineDotcloneChat();
   color="#825415"></dotclone-chat>
 ```
 
-Attributes: `public-key`, `agent-id`, `chat-title`, `subtitle`, `color`, `position`, `placeholder`, `welcome-message`, `logo-url`, `open`, `popup-message`, `popup-delay`, `powered-by="false"`, and `mode="inline"`. With `mode="inline"` the chat fills its parent instead of floating in the corner.
+Attributes: `public-key`, `agent-id`, `chat-title`, `subtitle`, `color`, `position`, `placeholder`, `welcome-message`, `logo-url`, `open`, `popup-message`, `popup-delay`, `powered-by="false"`, `mode="inline"`, `channels`, and the style attributes below. With `mode="inline"` the chat fills its parent instead of floating in the corner.
 
 Set `element.customer = { id, name, email }` before the chat opens to say who is chatting.
 
-The tag sends these events: `dotclone:open`, `dotclone:close`, `dotclone:message` (with `detail` = the agent's message) and `dotclone:error`.
+The tag sends these events: `dotclone:open`, `dotclone:close`, `dotclone:message` (with `detail` = the agent's message), `dotclone:error` and `dotclone:call` (with `detail.status`, see below).
+
+`element.showChat()` and `element.showCall()` open the window on that tab.
 
 Vue needs to be told it's a custom element: `isCustomElement: (tag) => tag === 'dotclone-chat'`. Angular needs `CUSTOM_ELEMENTS_SCHEMA`.
 
@@ -122,6 +124,114 @@ chat.end();               // ends it: the summary and your webhooks run
 ```
 
 If the connection drops, the client reconnects and starts a **new** chat: the agent does not remember the earlier messages. The `session` event tells you when this happens.
+
+## "Call me": the agent calls the visitor
+
+Turn it on for an agent in Dotclone: **agent > Global settings > Website call button**. The widget then shows a **Call me** tab next to the chat. Visitors pick their country, type their number, tick a box to agree to the call, and the agent calls them.
+
+So that nobody can make your agent call someone else's number, the person who answers has to confirm. You choose how in the same settings:
+
+- **Press 1 (default):** the call starts at once. It asks "You asked for a call on our website. Press 1 to talk with us now." If nobody presses 1, the call ends.
+- **SMS code:** a 6-digit code is texted to the number first, and the call starts once the visitor types it in the widget. Each code is a paid SMS, from the agent's own number.
+
+Also in those settings: which countries can be called, opening hours, a daily limit, and the consent text. Each request keeps a record of the consent: the exact text, the time, the page and the visitor's internet address. One number can ask 3 times a day, and one internet address 5 times an hour.
+
+Only calls, or only chat:
+
+```html
+<dotclone-chat public-key="pk_live_..." agent-id="..." channels="call"></dotclone-chat>  <!-- call only -->
+<dotclone-chat public-key="pk_live_..." agent-id="..." channels="chat"></dotclone-chat>  <!-- never show calls -->
+```
+
+### Your own call form
+
+```js
+import { CallClient } from '@dotclone/chat-widget';
+
+const calls = new CallClient({ publicKey: 'pk_live_your_public_key', agentId: 'your_agent_id' });
+
+const config = await calls.getConfig();
+// { enabled, verification: 'press_1' | 'sms_code', consentText, countries: [{ code: 'KE', dialCode: '+254' }], openNow, hours }
+// Show config.consentText next to a checkbox, word for word.
+
+const req = await calls.requestCall({ phone: '0712 345 678', country: 'KE', consent: true });
+if (req.status === 'code_sent') {
+  await calls.verifyCode(req.requestId, codeTheVisitorTyped);
+}
+const stop = calls.watch(req.requestId, (status) => console.log(status));
+// calling -> connected, or failed / not_confirmed
+```
+
+Refusals throw `DotcloneCallError` with a `code` (`INVALID_NUMBER`, `COUNTRY_NOT_ALLOWED`, `CLOSED`, `TOO_MANY`, `WRONG_CODE`, ...) and a `message` you can show.
+
+## Styling
+
+**Attributes** (or the same `data-*` names on the script tag, and the same options in `mountChat()`):
+
+| Attribute | Example | |
+| --- | --- | --- |
+| `color` | `#0e9f6e` | Buttons, header, the visitor's messages |
+| `theme` | `dark` | `light` (default), `dark`, or `auto` to follow the visitor's device |
+| `font` | `Inter, sans-serif` | Your page must load the font |
+| `radius` | `8` | Corner roundness of the window |
+| `button-size` | `56` | Size of the round button |
+| `button-text` | `Chat with us` | Text next to the icon on the button |
+| `button-icon` | `phone` | `chat`, `phone`, or an `https://` image |
+| `width`, `height` | `400`, `80vh` | Window size |
+| `offset-x`, `offset-y` | `24` | Distance from the corner |
+| `position` | `bottom-left` | Or `bottom-right` (default) |
+
+**CSS variables**, set on the tag from your own stylesheet:
+
+```css
+dotclone-chat {
+  --dotclone-color: #0e9f6e;
+  --dotclone-on-color: #fff;          /* text on the main color */
+  --dotclone-font: Inter, sans-serif;
+  --dotclone-font-size: 15px;
+  --dotclone-bg: #fff;                /* window background */
+  --dotclone-log-bg: #f7f7f8;         /* behind the messages */
+  --dotclone-text: #1a1a1a;
+  --dotclone-muted: #666;
+  --dotclone-border: #e5e5e5;
+  --dotclone-header-bg: #0e9f6e;
+  --dotclone-header-text: #fff;
+  --dotclone-assistant-bg: #fff;
+  --dotclone-assistant-text: #1a1a1a;
+  --dotclone-user-bg: #0e9f6e;
+  --dotclone-user-text: #fff;
+  --dotclone-radius: 16px;            /* window */
+  --dotclone-message-radius: 16px;
+  --dotclone-input-radius: 20px;
+  --dotclone-button-size: 60px;
+  --dotclone-width: 370px;
+  --dotclone-height: 560px;
+  --dotclone-offset-x: 20px;
+  --dotclone-offset-y: 20px;
+  --dotclone-z-index: 2147483000;
+  --dotclone-shadow: 0 8px 32px rgba(0,0,0,.18);
+}
+```
+
+**Any piece, with `::part()`**:
+
+```css
+dotclone-chat::part(header) { background: linear-gradient(90deg, #0e9f6e, #0b7a55); }
+dotclone-chat::part(message user) { font-weight: 600; }
+dotclone-chat::part(call-button) { text-transform: uppercase; }
+```
+
+Parts: `root`, `button`, `button-text`, `popup`, `panel`, `header`, `logo`, `title`, `subtitle`, `close-button`, `tabs`, `tab`, `tab-chat`, `tab-call`, `chat-view`, `messages`, `message` (with `assistant` or `user`), `typing`, `note`, `status`, `composer`, `input`, `send-button`, `call-view`, `call-form`, `call-intro`, `call-country`, `call-input`, `consent`, `consent-checkbox`, `consent-text`, `call-button`, `code-form`, `code-input`, `call-message`, `call-result`, `call-result-icon`, `call-result-text`, `call-again`, `powered-by`.
+
+**Your own words or language** for the built-in texts:
+
+```js
+chat.labels = { chatTab: 'Écrire', callTab: 'Être rappelé', callButton: 'Appelez-moi' };
+```
+
+All keys are in `DEFAULT_LABELS`. The consent text comes from your Dotclone settings, so write it there in your visitors' language.
+
+For a window that looks nothing like this one, build your own with `ChatClient` and `CallClient`.
 
 ## Good to know
 

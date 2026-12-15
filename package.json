@@ -1,6 +1,6 @@
 {
   "name": "@dotclone/chat-widget",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Add a Dotclone AI agent chat to any website: a <dotclone-chat> tag for React, Vue, Angular or plain HTML, plus a small chat client.",
   "license": "MIT",
   "author": "Dotclone",

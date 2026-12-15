@@ -41,6 +41,17 @@ if (d && d.publicKey) {
         popupDelay: d.popupDelay ? Number(d.popupDelay) : undefined,
         baseUrl: d.baseUrl,
         customer: { id: d.customerId, name: d.customerName, email: d.customerEmail },
+        channels: (d.channels as 'chat call' | 'chat' | 'call' | undefined) || undefined,
+        theme: (d.theme as 'light' | 'dark' | 'auto' | undefined) || undefined,
+        font: d.font,
+        radius: d.radius,
+        buttonSize: d.buttonSize,
+        buttonText: d.buttonText,
+        buttonIcon: d.buttonIcon,
+        width: d.width,
+        height: d.height,
+        offsetX: d.offsetX,
+        offsetY: d.offsetY,
       });
     } catch (e) {
       console.error('[Dotclone] ' + (e instanceof Error ? e.message : String(e)));
